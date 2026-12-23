@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spontaneous Plan — 臨時起意行程推薦與動態定價原型</title>
+  <style>
+    :root {
+      --bg: #F6F7F9; --surface: #FFFFFF; --surface-soft: #EEF1F5; --text: #1E242B; --muted: #5F6B7A;
+      --accent: #2563EB; --accent-dark: #1D4ED8; --accent-soft: #EFF6FF; --green: #15803D; --green-soft: #ECFDF3;
+      --gold: #B45309; --gold-soft: #FFFBEB; --red: #B91C1C; --red-soft: #FEF2F2;
+      --border: #E2E8F0; --radius: 14px; --shadow: 0 4px 20px rgba(30, 36, 43, 0.05);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; padding-bottom: 72px; }
+    header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 24px; position: sticky; top: 0; z-index: 30; }
+    .header-inner { max-width: 1180px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .logo { font-size: 19px; font-weight: 800; display: flex; align-items: center; gap: 8px; letter-spacing: -0.02em; }
+    .logo-dot { width: 10px; height: 10px; background: var(--accent); border-radius: 3px; }
+    .tab-nav { display: inline-flex; background: var(--surface-soft); padding: 4px; border-radius: 10px; border: 1px solid var(--border); gap: 4px; }
+    .tab-btn { padding: 8px 16px; border-radius: 8px; border: none; background: transparent; color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer; }
+    .tab-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 2px 8px rgba(30, 36, 43, 0.07); }
+    .subtitle-top { font-size: 12px; color: var(--muted); }
+    .container { max-width: 1180px; margin: 28px auto 0; padding: 0 20px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .hero { margin-bottom: 22px; }
+    .hero h1 { font-size: 26px; font-weight: 800; margin-bottom: 6px; letter-spacing: -0.02em; }
+    .hero p { color: var(--muted); font-size: 14.5px; }
+    .grid-main { display: grid; grid-template-columns: 340px 1fr; gap: 24px; align-items: start; }
+    @media (max-width: 940px) { .grid-main { grid-template-columns: 1fr; } }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+    .section-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    select, input[type="range"] { width: 100%; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px; outline: none; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill { padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); font-size: 12px; cursor: pointer; color: var(--text); transition: all 0.15s; }
+    .pill:hover { border-color: var(--accent); }
+    .pill.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+    .pill.exclude-tag.active { background: var(--red); border-color: var(--red); color: #fff; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 16px; border-radius: 10px; border: none; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .btn-primary { background: var(--accent); color: #fff; width: 100%; }
+    .btn-primary:hover { background: var(--accent-dark); }
+    .btn-outline { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost { background: transparent; color: var(--muted); padding: 6px 10px; font-size: 13px; font-weight: 600; }
+    .btn-add-station { width: 100%; padding: 14px; border: 2px dashed var(--accent); background: var(--accent-soft); color: var(--accent-dark); border-radius: var(--radius); font-size: 14.5px; font-weight: 700; cursor: pointer; margin-top: 12px; }
+
+    .score-banner { display: grid; grid-template-columns: 128px 1fr; gap: 20px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow); }
+    @media (max-width: 600px) { .score-banner { grid-template-columns: 1fr; } }
+    .total-score-box { text-align: center; padding: 12px; background: var(--accent-soft); border-radius: 12px; }
+    .total-score-num { font-size: 36px; font-weight: 900; color: var(--accent-dark); line-height: 1.1; }
+    .total-score-label { font-size: 12px; color: var(--accent-dark); font-weight: 700; margin-top: 2px; }
+    .score-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
+    .bar-item label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
+    .bar-track { height: 7px; background: var(--surface-soft); border-radius: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); border-radius: 4px; transition: width 0.35s ease; }
+
+    .pricing-panel, .budget-bar-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 16px; box-shadow: var(--shadow); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 10px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .kpi-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 18px; font-weight: 800; margin-top: 2px; }
+    .kpi-note { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .budget-stats { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .budget-main { font-size: 18px; font-weight: 800; }
+    .budget-saved { font-size: 13px; font-weight: 700; color: var(--green); background: var(--green-soft); padding: 3px 8px; border-radius: 6px; }
+    .budget-up { color: var(--accent-dark); background: var(--accent-soft); }
+    .budget-over { color: var(--red); background: var(--red-soft); }
+
+    .timeline { display: flex; flex-direction: column; gap: 10px; }
+    .buffer-node { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); padding-left: 16px; border-left: 2px dashed var(--border); margin-left: 20px; min-height: 28px; }
+    .buffer-cross { color: var(--accent-dark); font-weight: 600; }
+    .station-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; display: grid; grid-template-columns: 78px 1fr auto; gap: 16px; align-items: start; }
+    @media (max-width: 600px) { .station-card { grid-template-columns: 1fr; gap: 10px; } }
+    .time-col { background: var(--surface-soft); border-radius: 10px; padding: 8px 6px; text-align: center; font-weight: 800; font-size: 14px; }
+    .time-col span { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 2px; }
+    .station-title { font-size: 16px; font-weight: 800; margin-bottom: 4px; }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .tag { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 5px; background: var(--surface-soft); color: var(--muted); }
+    .tag-ok { background: var(--green-soft); color: var(--green); }
+    .tag-offpeak { background: var(--gold-soft); color: var(--gold); }
+    .tag-area { background: var(--accent-soft); color: var(--accent-dark); }
+    .tag-model-inv { background: #E0E7FF; color: #3730A3; }
+    .tag-prob { background: #F1F5F9; color: #334155; }
+    .station-desc { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    .station-reason { font-size: 12px; color: var(--text); background: var(--bg); padding: 8px 10px; border-radius: 6px; }
+    .price-col { text-align: right; min-width: 146px; }
+    .price-orig { font-size: 12px; text-decoration: line-through; color: var(--muted); }
+    .price-final { font-size: 17px; font-weight: 800; }
+    .price-sub { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+    .station-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+
+    .report-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 20px; }
+    @media (max-width: 980px) { .report-grid-3 { grid-template-columns: 1fr; } }
+    .model-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); margin-bottom: 8px; }
+    .plain-callout { background: var(--bg); border-left: 4px solid var(--accent); padding: 11px 13px; border-radius: 0 10px 10px 0; font-size: 13px; margin: 8px 0 10px; }
+    .formula-box { background: var(--surface-soft); border-radius: 8px; padding: 9px 12px; font-size: 12px; font-weight: 600; color: var(--text); overflow-x: auto; margin-top: 8px; }
+    .xy-list { margin-top: 10px; font-size: 12.5px; display: flex; flex-direction: column; gap: 6px; }
+    .xy-tag-x { display: inline-block; font-weight: 700; font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--accent-soft); color: var(--accent-dark); margin-right: 4px; }
+    .xy-tag-y { display: inline-block; font-weight: 700; font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--green-soft); color: var(--green); margin-right: 4px; }
+    .model-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    .model-table th, .model-table td { border-bottom: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
+    .model-table th { background: var(--surface-soft); font-weight: 700; }
+    .summary-banner { background: var(--surface); border: 1px solid var(--border); border-left: 5px solid var(--green); border-radius: var(--radius); padding: 16px 20px; margin-top: 20px; font-size: 14px; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(30, 36, 43, 0.45); display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: var(--surface); border-radius: 16px; max-width: 760px; width: 100%; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,0.18); }
+    .modal-header { padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .modal-body { padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .candidate-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    footer { max-width: 1180px; margin: 44px auto 0; padding: 20px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); text-align: center; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo"><span class="logo-dot"></span>Spontaneous Plan</div>
+    <nav class="tab-nav">
+      <button class="tab-btn active" data-tab="planner">1. 互動行程與動態定價工作台</button>
+      <button class="tab-btn" data-tab="report">2. 推薦模型與定價方法論</button>
+    </nav>
+    <div class="subtitle-top">概念提案原型 · 全站均為示意資料</div>
+  </div>
+</header>
+
+<div class="container">
+  <!-- 分頁 1：互動工作台 -->
+  <section id="tab-planner" class="tab-panel active">
+    <div class="hero">
+      <h1>臨時起意的彈性行程規劃與動態定價 Demo</h1>
+      <p>針對「即時出發、臨時邀約」場景，結合序列推薦模型、偏好與排除過濾、消費者願付價格上限（WTP Ceiling）與雙軌動態定價。</p>
+    </div>
+
+    <div class="grid-main">
+      <aside class="card">
+        <div class="section-title">行程條件與定價參數</div>
+        <div class="form-group">
+          <label>出發區域</label>
+          <select id="inputArea">
+            <option value="台北大安區" selected>台北大安區</option>
+            <option value="台北信義區">台北信義區</option>
+            <option value="台北中山區">台北中山區</option>
+            <option value="台北北投區">台北北投區（溫泉／景觀）</option>
+            <option value="北海岸／金山">北海岸／金山（海景自駕）</option>
+            <option value="陽明山區">陽明山區（山景自駕）</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>總預算上限：<span id="budgetLabel">$5,000</span></label>
+          <input type="range" id="inputBudget" min="1500" max="10000" step="500" value="5000" />
+          <div class="pill-row" style="margin-top: 8px;">
+            <button class="pill" data-budget="2500">$2,500</button>
+            <button class="pill active" data-budget="5000">$5,000</button>
+            <button class="pill" data-budget="7500">$7,500</button>
+            <button class="pill" data-budget="10000">$10,000</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>人數</label>
+          <select id="inputPeople">
+            <option value="2" selected>2 人</option>
+            <option value="3">3 人</option>
+            <option value="4">4 人</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>開始時間</label>
+          <select id="inputStartTime">
+            <option value="11">11:00 上午出發</option>
+            <option value="13">13:00 下午出發</option>
+            <option value="14" selected>14:00 午後時段</option>
+            <option value="16">16:00 傍晚出發</option>
+            <option value="18">18:00 晚餐時段</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>偏好標籤（可複選，即時跨區連動）</label>
+          <div class="pill-row" id="prefPills"></div>
+        </div>
+        <div class="form-group">
+          <label>排除條件（硬限制，自動過濾）</label>
+          <div class="pill-row" id="excludePills"></div>
+        </div>
+        <div class="form-group">
+          <label>價格敏感度（行為／預算代理）</label>
+          <select id="inputSensitivity">
+            <option value="0.90">高敏感／偏好折扣（0.90x）</option>
+            <option value="1.00" selected>中敏感／一般需求（1.00x）</option>
+            <option value="1.15">低敏感／重視體驗（1.15x）</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>住宿／湯屋／休憩已訂出比例：<span id="occLabel">45%</span></label>
+          <input type="range" id="inputOcc" min="10" max="95" step="5" value="45" />
+          <div style="font-size:11px;color:var(--muted);margin-top:4px;">≥ 80% 回收離峰折扣；≥ 90% 提高稀缺價格</div>
+        </div>
+        <button class="btn btn-primary" id="btnGenerate">依條件產生推薦行程</button>
+      </aside>
+
+      <main>
+        <div class="score-banner">
+          <div class="total-score-box">
+            <div class="total-score-num" id="scoreTotal">--</div>
+            <div class="total-score-label">綜合推薦評分</div>
+          </div>
+          <div class="score-bars">
+            <div class="bar-item"><label><span>偏好相符度 (35%)</span><span id="valPref">--</span></label><div class="bar-track"><div class="bar-fill" id="barPref" style="width:0%"></div></div></div>
+            <div class="bar-item"><label><span>預算運用率 (30%)</span><span id="valBudget">--</span></label><div class="bar-track"><div class="bar-fill" id="barBudget" style="width:0%"></div></div></div>
+            <div class="bar-item"><label><span>時間對齊度 (20%)</span><span id="valTime">--</span></label><div class="bar-track"><div class="bar-fill" id="barTime" style="width:0%"></div></div></div>
+            <div class="bar-item"><label><span>動線順暢度 (15%)</span><span id="valLoc">--</span></label><div class="bar-track"><div class="bar-fill" id="barLoc" style="width:0%"></div></div></div>
+          </div>
+        </div>
+
+        <div class="pricing-panel">
+          <div class="section-title" style="margin-bottom:4px;">
+            <span>動態定價與消費者願付價格上限（WTP Ceiling）看板</span>
+            <span id="demandFactorBadge" style="font-size:12px;color:var(--accent-dark);font-weight:700;">敏感度係數 1.00x · 庫存係數 1.00x</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-box"><div class="kpi-label">估算 WTP 最高點</div><div class="kpi-val" id="kpiWtp">$0</div><div class="kpi-note">價格護欄上限</div></div>
+            <div class="kpi-box"><div class="kpi-label">動態建議總價</div><div class="kpi-val" id="kpiDynamic">$0</div><div class="kpi-note" id="kpiBaseDiff">基準價 $0</div></div>
+            <div class="kpi-box"><div class="kpi-label">WTP 貼近度</div><div class="kpi-val" id="kpiCapture">0%</div><div class="kpi-note">願付價值捕捉率</div></div>
+            <div class="kpi-box"><div class="kpi-label">消費者剩餘價值</div><div class="kpi-val" id="kpiSurplus">$0</div><div class="kpi-note">留給使用者的感知紅利</div></div>
+          </div>
+        </div>
+
+        <div class="budget-bar-wrap">
+          <div class="budget-stats">
+            <div class="budget-main" id="budgetSummary">動態總計 $0 / 預算 $5,000</div>
+            <div class="budget-saved" id="savedBadge" style="display:none;">較基準省下 $0</div>
+          </div>
+          <div class="bar-track" style="height: 10px;"><div class="bar-fill" id="budgetFill" style="width: 0%;"></div></div>
+          <div style="font-size: 12px; color: var(--muted); margin-top: 8px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
+            <span id="stationCountText">目前共 0 站</span>
+            <span>護欄：0.65 × 基準價（成本地板） ≤ 動態價 ≤ WTP 最高點。</span>
+          </div>
+        </div>
+
+        <div class="timeline" id="timelineContainer"></div>
+        <button class="btn-add-station" id="btnOpenAddModal">＋ 新增下一站（已排除不符合項目 · 依轉移機率與偏好排序）</button>
+        <div style="margin-top: 20px; display: flex; gap: 12px; flex-wrap: wrap; justify-content: flex-end;">
+          <button class="btn btn-outline" id="btnResetDemo">清空重選</button>
+          <button class="btn btn-primary" style="width: auto; padding: 12px 24px;" id="btnBookAll">模擬一鍵預訂</button>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- 分頁 2：推薦模型與定價方法論（繁體中文為主＋括號欄位） -->
+  <section id="tab-report" class="tab-panel">
+    <div class="hero">
+      <h1>推薦模型與定價方法論（中文白話拆解 × 輸入特徵 X／輸出目標 Y）</h1>
+      <p>以資料科學視角拆解三大核心計算邏輯：原型階段先用可解釋的規則與代理指標跑通閉環，正式上線再升級為歷史成交與選擇模型。</p>
+    </div>
+
+    <div class="report-grid-3">
+      <article class="card">
+        <span class="model-badge">模組 1 · 序列推薦排序</span>
+        <div class="section-title">推薦排序分數（RankScore）</div>
+        <div class="plain-callout">
+          <strong>白話說明：</strong>下一站先踢除不能去的店家，再看「走完上一站後最常接哪一類（續攤轉移機率）」加上「偏好命中加分」，最後扣掉「跨區移動的麻煩程度」。
+        </div>
+        <div class="formula-box">推薦排序分數 = 續攤轉移機率（下一站｜上一站）＋ 偏好命中加分 − 跨區通勤成本</div>
+        <div class="xy-list">
+          <div><span class="xy-tag-x">X</span>上一站品類（prev_category）、偏好標籤（user_prefs）、是否跨區（area_diff）、是否開車自駕（is_driving）</div>
+          <div><span class="xy-tag-x">硬限制</span>排除條件（user_excludes，先過濾不進排序）</div>
+          <div><span class="xy-tag-y">Y</span>推薦排序分數（RankScore；正式版可改為點擊率或下單率）</div>
+        </div>
+      </article>
+
+      <article class="card">
+        <span class="model-badge">模組 2 · 願付價格天花板</span>
+        <div class="section-title">消費者願付價格上限（WTP_ceiling）</div>
+        <div class="plain-callout">
+          <strong>白話說明：</strong>先拿每人預算乘上品類拆帳比例，再依「有沒有對到偏好」與「價格敏感度倍率」微調，算出心裡能接受的最高天花板。
+        </div>
+        <div class="formula-box">願付價格上限 = 人均預算 × 品類拆帳比例 × 偏好命中倍率 × 價格敏感度倍率</div>
+        <div class="xy-list">
+          <div><span class="xy-tag-x">X</span>人均預算（budget_per_person）、品類拆帳比例（category_share）、偏好命中旗標（tag_match_flag）、價格敏感度（price_sensitivity）</div>
+          <div><span class="xy-tag-y">Y</span>願付價格上限（WTP_ceiling；正式版可改用選擇模型或實驗反推轉換拐點）</div>
+        </div>
+      </article>
+
+      <article class="card">
+        <span class="model-badge">模組 3 · 雙軌動態定價護欄</span>
+        <div class="section-title">最終建議售價（FinalPrice）</div>
+        <div class="plain-callout">
+          <strong>白話說明：</strong>基準價乘上動態調整倍率後，用上下限夾住——最低不低於 65 折成本地板，最高不超過願付價格上限，兼顧收益與信任。
+        </div>
+        <div class="formula-box">最終建議售價 = 夾擊限制（基準價 × 調整倍率，65 折成本地板，願付價格上限）</div>
+        <div class="xy-list">
+          <div><span class="xy-tag-x">X</span>基準價（Base）、離峰或尖峰時段（time_slot）、已訂出滿房率（occupancy_rate）、價格敏感度（price_sensitivity）、願付價格上限（WTP_ceiling）</div>
+          <div><span class="xy-tag-y">Y</span>最終建議售價（FinalPrice；目標為最大化成交機率 × 單筆毛利）</div>
+        </div>
+      </article>
+    </div>
+
+    <div class="card">
+      <div class="section-title">輸入特徵 X／輸出目標 Y 與雙軌動態定價對照表</div>
+      <table class="model-table">
+        <thead>
+          <tr>
+            <th style="width:18%;">計算模組／軌道</th>
+            <th style="width:32%;">輸入特徵 X（中文為主，括號欄位）</th>
+            <th style="width:22%;">輸出目標 Y（中文為主，括號欄位）</th>
+            <th style="width:28%;">護欄與正式上線升級方向</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>序列推薦</strong><br><span style="font-size:11px;color:var(--muted);">跨區與同站接續</span></td>
+            <td>上一站品類（prev_category）、偏好標籤（user_prefs）、排除條件（user_excludes）、是否跨區（is_cross_area）、是否開車自駕（is_driving）</td>
+            <td>推薦排序分數（RankScore）</td>
+            <td>先硬過濾再排序；正式版可加入即時營業狀態與多目標加權。</td>
+          </tr>
+          <tr>
+            <td><strong>願付價格估算</strong><br><span style="font-size:11px;color:var(--muted);">願付價格最高點</span></td>
+            <td>人均預算（budget_per_person）、品類拆帳比例（category_share，住宿 0.58／溫泉 0.42／餐飲 0.34）、偏好命中旗標（tag_match_flag）、價格敏感度（price_sensitivity）</td>
+            <td>願付價格上限（WTP_ceiling）</td>
+            <td>原型用預算拆帳作代理；正式版改用歷史成交或選擇模型估計。</td>
+          </tr>
+          <tr>
+            <td><strong>動態定價・軌道 A</strong><br><span style="font-size:11px;color:var(--muted);">餐飲／體驗／景觀</span></td>
+            <td>基準價（Base）、是否離峰（is_off_peak）、價格敏感度（price_sensitivity）、願付價格上限（WTP_ceiling）</td>
+            <td>最終建議售價（FinalPrice）</td>
+            <td>不得超過願付價格上限；高敏感推標準或離峰，低敏感可搭升等方案。</td>
+          </tr>
+          <tr>
+            <td><strong>動態定價・軌道 B</strong><br><span style="font-size:11px;color:var(--muted);">住宿／休息／溫泉</span></td>
+            <td>基準價（Base）、已訂出滿房率（occupancy_rate）、是否離峰（is_off_peak）、願付價格上限（WTP_ceiling）</td>
+            <td>最終建議售價（FinalPrice）</td>
+            <td>滿房率達 80% 以上回收離峰折扣；正式版升級訂房曲線與收益最佳化。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="summary-banner">
+      <strong>面試敘事重點：</strong>原型階段先用看得懂的「中文特徵（括號欄位）→ 代理估算 → 輸出目標」建立可解釋護欄，避免黑箱亂報價；累積真實曝光與成交紀錄後，再把願付價格上限與推薦排序替換為有監督學習或因果實驗估計的參數。
+    </div>
+  </section>
+</div>
+
+<div class="modal-backdrop" id="pickerModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div><div style="font-size: 16px; font-weight: 800;" id="modalTitle">推薦下一站</div><div style="font-size: 12px; color: var(--muted);" id="modalSubtitle">已依排除條件過濾，並按轉移機率與偏好排序</div></div>
+      <button class="btn-ghost" id="btnCloseModal" style="font-size: 18px;">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="pill-row" id="modalFilters">
+        <button class="pill active" data-filter="all">依推薦分數排序</button>
+        <button class="pill" data-filter="same">同區優先</button>
+        <button class="pill" data-filter="cross">跨區行程</button>
+        <button class="pill" data-filter="stay">住宿／休息／溫泉</button>
+      </div>
+      <div id="candidateList" style="display: flex; flex-direction: column; gap: 10px;"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="bookingModal">
+  <div class="modal" style="max-width: 460px;">
+    <div class="modal-header"><div style="font-size: 16px; font-weight: 800;">展示原型提示</div><button class="btn-ghost" id="btnCloseBooking" style="font-size: 18px;">✕</button></div>
+    <div class="modal-body">
+      <p style="font-size: 14px; color: var(--text);">此為概念展示原型，正式上線版本需串接即時合作場域之庫存、價格與預訂 API：</p>
+      <div id="bookingSummaryList" style="background: var(--bg); padding: 12px; border-radius: 10px; font-size: 13px;"></div>
+      <button class="btn btn-primary" id="btnOkBooking">了解</button>
+    </div>
+  </div>
+</div>
+
+<footer>免責聲明：本頁面為通用型行程推薦與動態定價概念原型，所有場域、價格、滿房率、WTP 估算與轉移機率均為虛構之「示意資料」。</footer>
+
+<script>
+  const PREF_OPTIONS = ['#輕鬆休憩', '#藝文書店', '#手作體驗', '#咖啡甜點', '#美食探索', '#戶外看海', '#山景步道', '#百貨逛街', '#開車自駕'];
+  const EXCLUDE_OPTIONS = ['#不吃火鍋', '#不吃燒烤', '#不愛吵雜', '#不想走太遠', '#不喝酒精'];
+
+  const TRANSITION_PROBS = {
+    '咖啡甜點': { '手作體驗': 0.74, '餐酒小館': 0.63, 'SPA／溫泉': 0.58, '餐廳': 0.56, '休憩／住宿': 0.34, '書店展演': 0.70, '戶外景觀': 0.61 },
+    '書店展演': { '咖啡甜點': 0.72, '手作體驗': 0.73, '餐廳': 0.67, '百貨逛街': 0.66 },
+    '手作體驗': { '餐酒小館': 0.71, '餐廳': 0.69, 'SPA／溫泉': 0.62, '休憩／住宿': 0.39 },
+    '餐廳':     { '餐酒小館': 0.72, 'SPA／溫泉': 0.54, '休憩／住宿': 0.50 },
+    '餐酒小館': { '休憩／住宿': 0.66, 'SPA／溫泉': 0.30 },
+    'SPA／溫泉':{ '休憩／住宿': 0.74, '餐廳': 0.56, '咖啡甜點': 0.52 },
+    '戶外景觀': { 'SPA／溫泉': 0.72, '餐廳': 0.67, '咖啡甜點': 0.65, '休憩／住宿': 0.58 },
+    '百貨逛街': { '咖啡甜點': 0.75, '餐廳': 0.71, '餐酒小館': 0.62 }
+  };
+  const INVENTORY_CATEGORIES = new Set(['休憩／住宿', 'SPA／溫泉']);
+
+  const CATALOG = [
+    { id: 'c1', name: '松菸誠品・書店與選物空間', category: '書店展演', emoji: '📚', area: '台北信義區', pricePerPerson: 220, duration: 90, open: 11, close: 22, offPeak: null, tags: ['#藝文書店', '#輕鬆休憩', '#百貨逛街'], risks: ['#不想走太遠'], desc: '藝文選物與展覽空間，適合做為臨時行程第一站（示意）。' },
+    { id: 'm1', name: '信義百貨・景觀下午茶套餐', category: '百貨逛街', emoji: '🛍️', area: '台北信義區', pricePerPerson: 580, duration: 120, open: 11, close: 21.5, offPeak: { start: 13, end: 16, discount: 0.90 }, tags: ['#百貨逛街', '#咖啡甜點', '#美食探索'], risks: ['#不想走太遠'], desc: '室內動線舒適，附高空景觀茶點（示意）。' },
+    { id: 'd1', name: '森日午後・精品手沖與甜點', category: '咖啡甜點', emoji: '☕', area: '台北大安區', pricePerPerson: 420, duration: 120, open: 12, close: 20, offPeak: { start: 13, end: 16, discount: 0.85 }, tags: ['#咖啡甜點', '#輕鬆休憩', '#美食探索'], risks: [], desc: '採光安靜空間，適合臨時談話與休憩（示意）。' },
+    { id: 'd2', name: '光影調香與金工體驗工坊', category: '手作體驗', emoji: '🛠️', area: '台北大安區', pricePerPerson: 980, duration: 120, open: 11, close: 21, offPeak: { start: 13, end: 17, discount: 0.90 }, tags: ['#手作體驗', '#藝文書店', '#輕鬆休憩'], risks: [], desc: '90–120 分鐘成品帶回，離峰時段享優惠（示意）。' },
+    { id: 'd3', name: '巷弄私房義式小館 Bistro', category: '餐酒小館', emoji: '🍷', area: '台北大安區', pricePerPerson: 1100, duration: 120, open: 17.5, close: 25, offPeak: null, tags: ['#美食探索', '#輕鬆休憩'], risks: ['#不喝酒精', '#不愛吵雜'], desc: '手工義大利麵與佐餐飲品（示意）。' },
+    { id: 'd6', name: '麻辣鴛鴦火鍋專門店', category: '餐廳', emoji: '🍲', area: '台北大安區', pricePerPerson: 780, duration: 120, open: 11.5, close: 23, offPeak: null, tags: ['#美食探索'], risks: ['#不吃火鍋', '#不愛吵雜'], desc: '聚餐型火鍋，可測試排除條件（示意）。' },
+    { id: 'd7', name: '炭火熟成燒肉館', category: '餐廳', emoji: '🥩', area: '台北大安區', pricePerPerson: 1150, duration: 120, open: 17, close: 24, offPeak: null, tags: ['#美食探索'], risks: ['#不吃燒烤'], desc: '專人代烤套餐，可測試排除條件（示意）。' },
+    { id: 'd4', name: '靜謐草本足浴與舒壓館', category: 'SPA／溫泉', emoji: '🌿', area: '台北大安區', pricePerPerson: 1200, duration: 90, open: 11, close: 23, offPeak: { start: 13, end: 17, discount: 0.80 }, tags: ['#輕鬆休憩'], risks: [], desc: '獨立包廂休憩，受滿房率動態調價影響（示意）。' },
+    { id: 'd5', name: '青寓設計旅店・鐘點休憩房', category: '休憩／住宿', emoji: '🏨', area: '台北大安區', pricePerPerson: 780, duration: 180, open: 0, close: 24, offPeak: { start: 13, end: 19, discount: 0.75 }, tags: ['#輕鬆休憩'], risks: [], desc: '3 小時休憩方案，滿房率高時回收折扣（示意）。' },
+    { id: 'o1', name: '北海岸燈塔與海景咖啡套票', category: '戶外景觀', emoji: '🌊', area: '北海岸／金山', pricePerPerson: 480, duration: 150, open: 10, close: 19.5, offPeak: { start: 13, end: 16, discount: 0.88 }, tags: ['#戶外看海', '#開車自駕', '#咖啡甜點'], risks: [], desc: '含專屬停車與海景飲品甜點（示意）。' },
+    { id: 'o2', name: '陽明山步道與玻璃屋餐桌', category: '戶外景觀', emoji: '⛰️', area: '陽明山區', pricePerPerson: 650, duration: 150, open: 10.5, close: 20.5, offPeak: { start: 13, end: 16, discount: 0.86 }, tags: ['#山景步道', '#開車自駕', '#輕鬆休憩'], risks: [], desc: '山景自駕輕旅行與景觀餐飲（示意）。' },
+    { id: 'b1', name: '北投白磺景觀湯屋', category: 'SPA／溫泉', emoji: '♨️', area: '台北北投區', pricePerPerson: 980, duration: 120, open: 10, close: 23.5, offPeak: { start: 13, end: 18, discount: 0.78 }, tags: ['#輕鬆休憩', '#山景步道', '#開車自駕'], risks: ['#不想走太遠'], desc: '人氣湯屋！離峰若接近滿房將回收折扣（示意）。' },
+    { id: 'b2', name: '北投溫泉行館・彈性住宿', category: '休憩／住宿', emoji: '🏮', area: '台北北投區', pricePerPerson: 1850, duration: 240, open: 15, close: 24, offPeak: { start: 15, end: 18, discount: 0.85 }, tags: ['#輕鬆休憩', '#開車自駕'], risks: [], desc: '依滿房率與時段稀缺度動態定價（示意）。' }
+  ];
+
+  let state = {
+    area: '台北大安區', budget: 5000, people: 2, startHour: 14, occ: 45, sensitivity: 1.00,
+    prefs: new Set(['#咖啡甜點', '#輕鬆休憩']),
+    excludes: new Set(['#不吃火鍋']),
+    itinerary: [], replaceIndex: null, modalFilter: 'all'
+  };
+
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${btn.dataset.tab}`));
+  }));
+
+  function renderFilterPills() {
+    const prefBox = document.getElementById('prefPills'); prefBox.innerHTML = '';
+    PREF_OPTIONS.forEach(t => {
+      const b = document.createElement('button');
+      b.className = `pill ${state.prefs.has(t) ? 'active' : ''}`; b.textContent = t;
+      b.onclick = () => { state.prefs.has(t) ? state.prefs.delete(t) : state.prefs.add(t); renderFilterPills(); generateInitial(); };
+      prefBox.appendChild(b);
+    });
+    const exclBox = document.getElementById('excludePills'); exclBox.innerHTML = '';
+    EXCLUDE_OPTIONS.forEach(t => {
+      const b = document.createElement('button');
+      b.className = `pill exclude-tag ${state.excludes.has(t) ? 'active' : ''}`; b.textContent = t;
+      b.onclick = () => { state.excludes.has(t) ? state.excludes.delete(t) : state.excludes.add(t); renderFilterPills(); generateInitial(); };
+      exclBox.appendChild(b);
+    });
+  }
+
+  function isExcluded(item) { return item.risks.filter(r => state.excludes.has(r)).length > 0; }
+  function getTagMatchCount(item) { return item.tags.filter(t => state.prefs.has(t)).length; }
+  function fmtTime(h) { const norm = h >= 24 ? h - 24 : h; const hh = Math.floor(norm); const mm = Math.round((norm - hh) * 60); return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`; }
+  function getTransitionProb(prev, next) { if (!prev) return 0.50; return (TRANSITION_PROBS[prev] || {})[next] ?? 0.42; }
+  function scarcityFactor(occ) { if (occ >= 90) return 1.28; if (occ >= 80) return 1.16; if (occ >= 65) return 1.06; if (occ <= 30) return 0.90; return 1.00; }
+
+  function estimatePerPersonWTP(item) {
+    const matchBoost = getTagMatchCount(item) > 0 ? 1.12 : 0.96;
+    const share = item.category === '休憩／住宿' ? 0.58 : item.category === 'SPA／溫泉' ? 0.42 : 0.34;
+    const raw = (state.budget / state.people) * share * matchBoost * state.sensitivity;
+    return Math.max(Math.round(item.pricePerPerson * 0.75), Math.round(raw / 50) * 50);
+  }
+
+  function computePricing(item, startH, people) {
+    const baseTotal = item.pricePerPerson * people;
+    const isOffPeak = item.offPeak && startH >= item.offPeak.start && startH <= item.offPeak.end;
+    const isInv = INVENTORY_CATEGORIES.has(item.category);
+    const sc = isInv ? scarcityFactor(state.occ) : 1.0;
+    const wtpTotal = estimatePerPersonWTP(item) * people;
+    const floorPrice = Math.round(baseTotal * 0.65);
+
+    let offPeakEff = isOffPeak ? item.offPeak.discount : 1.0;
+    let rawDynamic, modelLabel, reason;
+    if (isInv) {
+      modelLabel = '庫存稀缺度模型';
+      const clawback = isOffPeak && state.occ >= 80 ? (state.occ >= 90 ? 0.24 : 0.14) : 0;
+      offPeakEff = isOffPeak ? Math.min(1.02, item.offPeak.discount + clawback) : 1.0;
+      rawDynamic = baseTotal * offPeakEff * sc * (0.85 + 0.15 * state.sensitivity);
+      reason = isOffPeak && state.occ >= 80 ? `離峰但滿房率 ${state.occ}%（${sc.toFixed(2)}x），回收部分折扣` : `滿房率 ${state.occ}%（${sc.toFixed(2)}x）${isOffPeak ? '＋離峰折價' : ''}`;
+    } else {
+      modelLabel = 'WTP 情境模型';
+      rawDynamic = baseTotal * offPeakEff * (0.78 + 0.22 * state.sensitivity);
+      reason = `價格敏感度 ${state.sensitivity.toFixed(2)}x${isOffPeak ? '＋離峰折價' : '＋基準定價'}`;
+    }
+
+    let finalPrice = Math.round(rawDynamic);
+    if (finalPrice > wtpTotal) { finalPrice = wtpTotal; reason += '；觸發 WTP 最高點護欄'; }
+    else if (finalPrice < floorPrice) { finalPrice = floorPrice; reason += '；觸發成本地板護欄'; }
+
+    const deltaPct = Math.round(((finalPrice - baseTotal) / baseTotal) * 100);
+    return { baseTotal, wtpTotal, finalPrice, isOffPeak, isInv, modelLabel, deltaPct, diffFromBase: finalPrice - baseTotal, reason, surplus: Math.max(0, wtpTotal - finalPrice) };
+  }
+
+  function buildSchedule(items, baseStart) {
+    let cursor = baseStart;
+    const isDriving = state.prefs.has('#開車自駕');
+    return items.map((item, idx) => {
+      let bufferMin = 0, isCross = false, prob = null;
+      if (idx > 0) {
+        const prev = items[idx - 1]; isCross = prev.area !== item.area;
+        bufferMin = isCross ? (isDriving ? 40 : 55) : 30;
+        cursor += bufferMin / 60; prob = getTransitionProb(prev.category, item.category);
+      }
+      const start = cursor, end = start + item.duration / 60, aligned = start >= item.open && end <= item.close;
+      cursor = end;
+      return { ...item, start, end, bufferMin, isCross, aligned, prob, pricing: computePricing(item, start, state.people), matchCount: getTagMatchCount(item) };
+    });
+  }
+
+  function evaluate(schedule) {
+    if (!schedule.length) return { total: 0, pref: 0, budget: 0, time: 0, loc: 0, spent: 0, baseTotal: 0, diffFromBase: 0, wtpTotal: 0, surplus: 0, capture: 0 };
+    const spent = schedule.reduce((s, x) => s + x.pricing.finalPrice, 0), baseTotal = schedule.reduce((s, x) => s + x.pricing.baseTotal, 0);
+    const wtpTotal = schedule.reduce((s, x) => s + x.pricing.wtpTotal, 0), surplus = schedule.reduce((s, x) => s + x.pricing.surplus, 0);
+    const pref = Math.min(100, Math.round(schedule.reduce((s, x) => s + Math.min(100, 50 + x.matchCount * 22), 0) / schedule.length));
+    const ratio = spent / state.budget, budget = ratio <= 1 ? Math.round(65 + ratio * 35) : Math.max(10, Math.round(100 - (ratio - 1) * 160));
+    const time = Math.round((schedule.filter(x => x.aligned).length / schedule.length) * 100);
+    let locScore = 100; for (let i = 1; i < schedule.length; i++) if (schedule[i].area !== schedule[i - 1].area) locScore -= state.prefs.has('#開車自駕') ? 8 : 14;
+    const loc = Math.max(55, locScore), total = Math.round(0.35 * pref + 0.30 * budget + 0.20 * time + 0.15 * loc);
+    return { total, pref, budget, time, loc, spent, baseTotal, diffFromBase: spent - baseTotal, wtpTotal, surplus, capture: wtpTotal > 0 ? Math.round((spent / wtpTotal) * 100) : 0 };
+  }
+
+  function generateInitial() {
+    const safe = CATALOG.filter(i => !isExcluded(i));
+    const ranked = [...safe].sort((a, b) => (getTagMatchCount(b) * 10 + (b.area === state.area ? 3 : 0)) - (getTagMatchCount(a) * 10 + (a.area === state.area ? 3 : 0)));
+    const pick = [];
+    if (ranked[0]) pick.push(ranked[0]);
+    const second = ranked.find(i => i.id !== ranked[0]?.id && i.category !== ranked[0]?.category);
+    if (second) pick.push(second);
+    state.itinerary = pick; render();
+  }
+
+  function render() {
+    document.getElementById('occLabel').textContent = `${state.occ}%`;
+    document.getElementById('demandFactorBadge').textContent = `敏感度係數 ${state.sensitivity.toFixed(2)}x · 庫存係數 ${scarcityFactor(state.occ).toFixed(2)}x`;
+    const schedule = buildSchedule(state.itinerary, state.startHour), s = evaluate(schedule);
+    document.getElementById('scoreTotal').textContent = schedule.length ? s.total : '--';
+    document.getElementById('valPref').textContent = `${s.pref} 分`; document.getElementById('barPref').style.width = `${s.pref}%`;
+    document.getElementById('valBudget').textContent = `${s.budget} 分`; document.getElementById('barBudget').style.width = `${s.budget}%`;
+    document.getElementById('valTime').textContent = `${s.time} 分`; document.getElementById('barTime').style.width = `${s.time}%`;
+    document.getElementById('valLoc').textContent = `${s.loc} 分`; document.getElementById('barLoc').style.width = `${s.loc}%`;
+    document.getElementById('kpiWtp').textContent = `$${s.wtpTotal.toLocaleString()}`; document.getElementById('kpiDynamic').textContent = `$${s.spent.toLocaleString()}`;
+    document.getElementById('kpiBaseDiff').textContent = `基準價 $${s.baseTotal.toLocaleString()}`; document.getElementById('kpiCapture').textContent = `${s.capture}%`; document.getElementById('kpiSurplus').textContent = `$${s.surplus.toLocaleString()}`;
+    const pct = Math.min(100, Math.round((s.spent / state.budget) * 100)), over = s.spent > state.budget;
+    document.getElementById('budgetSummary').textContent = `動態總計 $${s.spent.toLocaleString()} / 預算 $${state.budget.toLocaleString()}${over ? '（已超支）' : ''}`;
+    const fill = document.getElementById('budgetFill'); fill.style.width = `${pct}%`; fill.style.background = over ? '#B91C1C' : 'var(--accent)';
+    const badge = document.getElementById('savedBadge');
+    if (over) { badge.style.display = 'inline-block'; badge.className = 'budget-saved budget-over'; badge.textContent = `超出預算 $${(s.spent - state.budget).toLocaleString()}`; }
+    else if (s.diffFromBase < 0) { badge.style.display = 'inline-block'; badge.className = 'budget-saved'; badge.textContent = `較基準省下 $${Math.abs(s.diffFromBase).toLocaleString()}`; }
+    else if (s.diffFromBase > 0) { badge.style.display = 'inline-block'; badge.className = 'budget-saved budget-up'; badge.textContent = `動態調整＋$${s.diffFromBase.toLocaleString()}`; }
+    else badge.style.display = 'none';
+    document.getElementById('stationCountText').textContent = `目前共 ${schedule.length} 站`;
+    const box = document.getElementById('timelineContainer'); box.innerHTML = '';
+    if (!schedule.length) { box.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">目前沒有安排行程，請點擊下方「＋ 新增下一站」。</div>`; return; }
+    schedule.forEach((item, idx) => {
+      if (idx > 0) {
+        const buf = document.createElement('div'); buf.className = 'buffer-node';
+        buf.innerHTML = item.isCross ? `<span class="buffer-cross">⇄ 跨區移動（${schedule[idx-1].area} → ${item.area}）約 ${item.bufferMin} 分鐘 · 轉移機率 ${Math.round(item.prob * 100)}%</span>` : `<span>同區移動 約 ${item.bufferMin} 分鐘 · 轉移機率 ${Math.round(item.prob * 100)}%</span>`;
+        box.appendChild(buf);
+      }
+      const p = item.pricing, sign = p.deltaPct > 0 ? `+${p.deltaPct}%` : `${p.deltaPct}%`;
+      const el = document.createElement('div'); el.className = 'station-card';
+      el.innerHTML = `<div class="time-col">${fmtTime(item.start)}<span>↓ ${fmtTime(item.end)}</span><span>${item.duration} 分</span></div><div><div class="station-title">${item.emoji} ${item.name}</div><div class="tag-row"><span class="tag tag-area">${item.area}</span><span class="tag">${item.category}</span><span class="tag ${p.isInv ? 'tag-model-inv' : 'tag-prob'}">${p.modelLabel}</span>${item.matchCount ? `<span class="tag tag-ok">命中 ${item.matchCount} 偏好</span>` : ''}<span class="tag">較基準 ${sign}</span></div><div class="station-desc">${item.desc}</div><div class="station-reason">💡 定價依據：${p.reason}；估算 WTP 最高點 $${p.wtpTotal.toLocaleString()}。</div></div><div class="price-col">${p.baseTotal !== p.finalPrice ? `<div class="price-orig">$${p.baseTotal.toLocaleString()}</div>` : ''}<div class="price-final">$${p.finalPrice.toLocaleString()}</div><div class="price-sub">${state.people} 人動態價</div><div class="station-actions"><button class="btn-ghost" onclick="openReplace(${idx})">替換</button><button class="btn-ghost" style="color:#B91C1C;" onclick="removeStation(${idx})">移除</button></div></div>`;
+      box.appendChild(el);
+    });
+  }
+
+  function removeStation(idx) { state.itinerary.splice(idx, 1); render(); }
+  function openReplace(idx) { state.replaceIndex = idx; state.modalFilter = 'all'; document.getElementById('modalTitle').textContent = `替換第 ${idx + 1} 站`; document.getElementById('pickerModal').classList.add('open'); renderModal(); }
+  function openAdd() { state.replaceIndex = null; state.modalFilter = 'all'; document.getElementById('modalTitle').textContent = '推薦下一站'; document.getElementById('pickerModal').classList.add('open'); renderModal(); }
+  function renderModal() {
+    const used = new Set(state.itinerary.map(x => x.id)), sched = buildSchedule(state.itinerary, state.startHour), last = state.replaceIndex === null ? sched[sched.length - 1] : sched[state.replaceIndex - 1], refArea = last ? last.area : state.area;
+    let list = CATALOG.filter(i => !isExcluded(i) && (!used.has(i.id) || (state.replaceIndex !== null && state.itinerary[state.replaceIndex]?.id === i.id)));
+    if (state.modalFilter === 'same') list = list.filter(i => i.area === refArea);
+    if (state.modalFilter === 'cross') list = list.filter(i => i.area !== refArea);
+    if (state.modalFilter === 'stay') list = list.filter(i => INVENTORY_CATEGORIES.has(i.category));
+    const enriched = list.map(item => {
+      const isCross = item.area !== refArea, startEst = last ? last.end + (isCross ? 0.75 : 0.5) : state.startHour;
+      const prob = getTransitionProb(last?.category, item.category), matchCount = getTagMatchCount(item);
+      return { item, isCross, prob, matchCount, score: prob * 100 + matchCount * 15 - (isCross ? 10 : 0), pricing: computePricing(item, startEst, state.people) };
+    }).sort((a, b) => b.score - a.score);
+    const box = document.getElementById('candidateList');
+    box.innerHTML = enriched.length ? '' : `<div style="text-align:center;color:var(--muted);padding:20px;">無符合條件的候選場域。</div>`;
+    enriched.forEach(({ item, isCross, prob, matchCount, pricing }) => {
+      const c = document.createElement('div'); c.className = 'candidate-card';
+      c.innerHTML = `<div style="flex:1;min-width:220px;"><div style="font-weight:800;font-size:15px;">${item.emoji} ${item.name}</div><div class="tag-row" style="margin-top:4px;"><span class="tag tag-area">${isCross ? `跨區：${item.area}` : `同區：${item.area}`}</span><span class="tag">${item.category}</span><span class="tag tag-ok">轉移 ${Math.round(prob * 100)}%</span>${matchCount ? `<span class="tag tag-model-inv">命中 ${matchCount} 偏好</span>` : ''}</div><div style="font-size:12px;color:var(--muted);">${item.desc}</div></div><div style="text-align:right;"><div style="font-weight:800;font-size:15px;">$${pricing.finalPrice.toLocaleString()}</div><button class="btn btn-primary" style="width:auto;padding:6px 14px;margin-top:6px;font-size:13px;" onclick="pickCandidate('${item.id}')">${state.replaceIndex !== null ? '替換為此站' : '＋ 加入此站'}</button></div>`;
+      box.appendChild(c);
+    });
+  }
+  function pickCandidate(id) { const item = CATALOG.find(x => x.id === id); if (!item) return; if (state.replaceIndex !== null) state.itinerary[state.replaceIndex] = item; else state.itinerary.push(item); document.getElementById('pickerModal').classList.remove('open'); render(); }
+
+  document.getElementById('inputArea').onchange = e => { state.area = e.target.value; };
+  document.getElementById('inputPeople').onchange = e => { state.people = Number(e.target.value); render(); };
+  document.getElementById('inputStartTime').onchange = e => { state.startHour = Number(e.target.value); render(); };
+  document.getElementById('inputSensitivity').onchange = e => { state.sensitivity = Number(e.target.value); render(); };
+  document.getElementById('inputOcc').oninput = e => { state.occ = Number(e.target.value); render(); };
+  const br = document.getElementById('inputBudget');
+  br.oninput = e => { state.budget = Number(e.target.value); document.getElementById('budgetLabel').textContent = `$${state.budget.toLocaleString()}`; render(); };
+  document.querySelectorAll('[data-budget]').forEach(btn => btn.onclick = () => {
+    document.querySelectorAll('[data-budget]').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+    state.budget = Number(btn.dataset.budget); br.value = state.budget; document.getElementById('budgetLabel').textContent = `$${state.budget.toLocaleString()}`; render();
+  });
+  document.querySelectorAll('#modalFilters .pill').forEach(btn => btn.onclick = () => {
+    document.querySelectorAll('#modalFilters .pill').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+    state.modalFilter = btn.dataset.filter; renderModal();
+  });
+  document.getElementById('btnGenerate').onclick = generateInitial;
+  document.getElementById('btnOpenAddModal').onclick = openAdd;
+  document.getElementById('btnCloseModal').onclick = () => document.getElementById('pickerModal').classList.remove('open');
+  document.getElementById('btnResetDemo').onclick = () => { state.itinerary = []; render(); };
+  document.getElementById('btnBookAll').onclick = () => {
+    const sched = buildSchedule(state.itinerary, state.startHour);
+    document.getElementById('bookingSummaryList').innerHTML = sched.length ? sched.map((s, i) => `<div>${i + 1}. <b>${s.name}</b>（${s.pricing.modelLabel}）— $${s.pricing.finalPrice.toLocaleString()}</div>`).join('') : '尚未加入任何行程站點。';
+    document.getElementById('bookingModal').classList.add('open');
+  };
+  document.getElementById('btnCloseBooking').onclick = () => document.getElementById('bookingModal').classList.remove('open');
+  document.getElementById('btnOkBooking').onclick = () => document.getElementById('bookingModal').classList.remove('open');
+
+  renderFilterPills();
+  generateInitial();
+</script>
+</body>
+</html>
